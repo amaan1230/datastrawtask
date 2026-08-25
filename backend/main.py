@@ -17,6 +17,10 @@ Endpoints:
 from __future__ import annotations
 
 import os
+import sys
+# Add parent directory of 'backend' to sys.path so 'backend.*' imports work from any cwd
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from datetime import date
 from typing import Optional
 
