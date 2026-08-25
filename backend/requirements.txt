@@ -1,0 +1,6 @@
+# Python FastAPI AI Backend — Dependencies
+fastapi==0.139.0
+uvicorn[standard]==0.42.0
+pydantic==2.12.5
+python-dotenv==1.2.2
+httpx==0.28.1

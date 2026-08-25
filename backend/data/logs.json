@@ -1,0 +1,35 @@
+[
+  {
+    "brand": "Glow Organics",
+    "customerName": "Jane Sharma",
+    "customerMessage": "My order was delivered but the bottle is broken. What can I do?",
+    "retrievedContext": "[Refund Policy]: Refunds are processed back to the original payment method after inspection (3-5 business days). For items that arrived damaged, customers are eligible for a full refund or free replacement without returning the item, provided they send photo proof within 48 hours of delivery.",
+    "aiResponse": "Hi Jane Sharma,\n\nThank you for contacting Glow Organics. I'm truly sorry your order arrived with a broken bottle!\n\nGreat news — since it was reported promptly, we will arrange a full refund or a free replacement immediately. Please reply with a clear photo of the damaged bottle, and we'll get this sorted right away. You do not need to return the broken item.\n\nWarm regards,\nGlow Organics Customer Support",
+    "id": "log_980600178483",
+    "timestamp": "2026-08-25",
+    "status": "approved",
+    "finalResponse": "Hi Jane Sharma,\n\nThank you for contacting Glow Organics. I'm truly sorry your order arrived with a broken bottle!\n\nGreat news — since it was reported promptly, we will arrange a full refund or a free replacement immediately. Please reply with a clear photo of the damaged bottle, and we'll get this sorted right away. You do not need to return the broken item.\n\nWarm regards,\nGlow Organics Customer Support"
+  },
+  {
+    "brand": "Glow Organics",
+    "customerName": "Jane Sharma",
+    "customerMessage": "My order was delivered but the bottle is broken. What can I do?",
+    "retrievedContext": "[Refund Policy]: Refunds are processed back to the original payment method after inspection (3-5 business days). For items that arrived damaged, customers are eligible for a full refund or free replacement without returning the item, provided they send photo proof within 48 hours of delivery.",
+    "aiResponse": "Hi Jane Sharma,\n\nThank you for contacting Glow Organics. I'm truly sorry your order arrived with a broken bottle!\n\nGreat news — since it was reported promptly, we will arrange a full refund or a free replacement immediately. Please reply with a clear photo of the damaged bottle, and we'll get this sorted right away. You do not need to return the broken item.\n\nWarm regards,\nGlow Organics Customer Support",
+    "id": "log_04583ea83d87",
+    "timestamp": "2026-08-25",
+    "status": "approved",
+    "finalResponse": "Hi Jane Sharma,\n\nThank you for contacting Glow Organics. I'm truly sorry your order arrived with a broken bottle!\n\nGreat news — since it was reported promptly, we will arrange a full refund or a free replacement immediately. Please reply with a clear photo of the damaged bottle, and we'll get this sorted right away. You do not need to return the broken item.\n\nWarm regards,\nGlow Organics Customer Support"
+  },
+  {
+    "brand": "PureBrew Coffee",
+    "customerName": "Neha Roy",
+    "customerMessage": "My order just arrived, but the coffee bag is torn and the beans spilled everywhere. Can I get a replacement?",
+    "retrievedContext": "[Refund Policy]: Equipment refunds processed within 5 business days of return. Torn or damaged coffee bags get a fresh replacement for free if reported with a photo within 3 days of delivery. Equipment damaged in transit is replaced for free.\n\n[Shipping Policy]: Standard shipping 2-4 business days. Coffee roasted to order ships within 24h. Free shipping on orders over ₹999; flat ₹75 below.",
+    "aiResponse": "Hi Neha Roy,\n\nThank you for contacting PureBrew Coffee. I'm sorry your order didn't arrive in perfect condition!\n\nWe'll roast and ship a fresh replacement bag to you right away, completely free. Please send a quick photo of the damaged bag and we'll get this processed immediately.\n\nBest regards,\nPureBrew Customer Support",
+    "id": "log_da12e9f25219",
+    "timestamp": "2026-08-25",
+    "status": "approved",
+    "finalResponse": "Hi Neha Roy,\n\nThank you for contacting PureBrew Coffee. I'm sorry your order didn't arrive in perfect condition!\n\nWe'll roast and ship a fresh replacement bag to you right away, completely free. Please send a quick photo of the damaged bag and we'll get this processed immediately.\n\nBest regards,\nPureBrew Customer Support"
+  }
+]
