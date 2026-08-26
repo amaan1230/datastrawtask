@@ -30,9 +30,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from backend.core import (
-    BRANDS, get_brand, search_policies,
+    BRANDS, get_brand,
     db_all_logs, db_add_log, db_update_log,
 )
+from backend.vector_db import search_policies as qdrant_search_policies, init_db as init_qdrant_db
 from backend.guardrails import evaluate
 from backend.llm import generate
 
@@ -43,6 +44,10 @@ app = FastAPI(
     description="AI-powered CX Reply Assistant — guardrails, RAG, LLM orchestration, audit logging.",
     version="1.0.0",
 )
+
+@app.on_event("startup")
+async def on_startup():
+    await init_qdrant_db()
 
 # Allow Next.js dev server (port 3000) and any localhost origin
 app.add_middleware(
@@ -77,11 +82,15 @@ def get_brand_detail(brand_id: str):
 
 
 @app.get("/kb/search", tags=["Knowledge Base"])
-def kb_search(brand_id: str, query: str):
+async def kb_search(
+    brand_id: str,
+    query: str,
+    x_gemini_api_key: Optional[str] = Header(default=None),
+):
     brand = get_brand(brand_id)
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
-    policies = search_policies(brand_id, query)
+    policies = await qdrant_search_policies(brand_id, query, api_key=x_gemini_api_key)
     return {"brand_name": brand["name"], "policies": policies}
 
 
@@ -114,7 +123,8 @@ async def generate_reply(
     today = date.today().isoformat()
 
     # 1. RAG — retrieve relevant policy chunks
-    matched_policies = search_policies(req.brandId, req.customerMessage)
+    api_key = x_gemini_api_key or os.getenv("GEMINI_API_KEY", "")
+    matched_policies = await qdrant_search_policies(req.brandId, req.customerMessage, api_key=api_key)
     retrieved_context = "\n\n".join(
         f"[{p['title']}]: {p['content']}" for p in matched_policies
     ) or "No specific policies matched."

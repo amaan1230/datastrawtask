@@ -39,3 +39,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Qdrant local vector database (runtime-generated, re-indexed on startup)
+backend/data/qdrant/
+
+# Test / scratch directories
+test_qdrant/
+
+# MS Office temp lock files
+~$*

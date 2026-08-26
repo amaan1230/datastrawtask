@@ -1,81 +1,121 @@
 from typing import Optional, List
 from datetime import date
-import json, os, uuid
+import json, os, uuid, re
 from pathlib import Path
 
-# ── Brand Knowledge Base ──────────────────────────────────────────────────────
+# ── Markdown Knowledge Base Loader ────────────────────────────────────────────
 
-BRANDS = [
-    {
-        "id": "glow_organics",
-        "name": "Glow Organics",
-        "description": "Premium organic skincare brand focusing on natural beauty products.",
-        "policies": [
-            {
-                "id": "go_return", "type": "return", "title": "Return Policy",
-                "content": "Returns must be initiated within 14 days of receiving your delivery. Items must be completely unopened, unused, and in their original sealed packaging. The customer is responsible for return shipping costs."
-            },
-            {
-                "id": "go_refund", "type": "refund", "title": "Refund Policy",
-                "content": "Refunds are processed back to the original payment method after inspection (3-5 business days). For items that arrived damaged, customers are eligible for a full refund or free replacement without returning the item, provided they send photo proof within 48 hours of delivery."
-            },
-            {
-                "id": "go_shipping", "type": "shipping", "title": "Shipping Policy",
-                "content": "Standard shipping within India takes 3-5 business days. Express shipping takes 1-2 business days. Free shipping on orders above ₹1,500; flat ₹99 below."
-            },
-            {
-                "id": "go_cancellation", "type": "cancellation", "title": "Cancellation Policy",
-                "content": "Orders can only be cancelled within 1 hour of placing them. Once sent to our packaging facility we can no longer process cancellations."
-            },
-        ],
-    },
-    {
-        "id": "hydroflask_india",
-        "name": "HydroFlask India",
-        "description": "Eco-friendly insulated stainless steel water bottles and flasks.",
-        "policies": [
-            {
-                "id": "hf_return", "type": "return", "title": "Return Policy",
-                "content": "30-day return policy for unused flasks in original condition and packaging. Return shipping is free — we provide a pre-paid label on request."
-            },
-            {
-                "id": "hf_refund", "type": "refund", "title": "Refund Policy",
-                "content": "Refunds processed within 7-10 business days after warehouse receipt. Broken or damaged flasks get a free replacement if reported with photos within 7 days of delivery. No return needed for damaged items."
-            },
-            {
-                "id": "hf_shipping", "type": "shipping", "title": "Shipping Policy",
-                "content": "Free standard shipping nationwide on all orders, delivered in 5-7 business days. Express shipping is not currently offered."
-            },
-            {
-                "id": "hf_cancellation", "type": "cancellation", "title": "Cancellation Policy",
-                "content": "Cancellations or modifications are permitted up to 12 hours after placing the order, or until the tracking number is generated."
-            },
-        ],
-    },
-    {
-        "id": "purebrew_coffee",
-        "name": "PureBrew Coffee",
-        "description": "Gourmet freshly roasted coffee beans and brewing equipment.",
-        "policies": [
-            {
-                "id": "pb_return", "type": "return", "title": "Return Policy",
-                "content": "We do not accept returns on coffee beans (perishable). Brewing equipment can be returned within 10 days of delivery if unused, clean, and in original packaging."
-            },
-            {
-                "id": "pb_refund", "type": "refund", "title": "Refund Policy",
-                "content": "Equipment refunds processed within 5 business days of return. Torn or damaged coffee bags get a fresh replacement for free if reported with a photo within 3 days of delivery. Equipment damaged in transit is replaced for free."
-            },
-            {
-                "id": "pb_shipping", "type": "shipping", "title": "Shipping Policy",
-                "content": "Standard shipping 2-4 business days. Coffee roasted to order ships within 24h. Free shipping on orders over ₹999; flat ₹75 below."
-            },
-            {
-                "id": "pb_cancellation", "type": "cancellation", "title": "Cancellation Policy",
-                "content": "Cancellations are only accepted within 30 minutes of order placement due to same-day roasting."
-            },
-        ],
-    },
-]
+KB_DIR = Path(__file__).parent / "knowledge_base"
+
+
+def _parse_brand_md(filepath: Path) -> Optional[dict]:
+    """
+    Parse a brand Markdown file into a brand dict.
+
+    Expected format:
+      ---
+      id: brand_id
+      name: Brand Name
+      description: One-line description.
+      ---
+
+      ## Policy Title
+      id: policy_id
+      type: return|refund|shipping|cancellation
+
+      Policy content text...
+    """
+    text = filepath.read_text(encoding="utf-8").lstrip("\ufeff")  # strip Windows BOM
+
+    # ── 1. Parse YAML frontmatter ────────────────────────────────────────────
+    fm_match = re.match(r"^---\s*\n(.*?)\n---\s*\n", text, re.DOTALL)
+    if not fm_match:
+        print(f"[KB Loader] WARNING: No frontmatter found in {filepath.name}, skipping.")
+        return None
+
+    brand_meta: dict = {}
+    for line in fm_match.group(1).splitlines():
+        if ":" in line:
+            key, _, val = line.partition(":")
+            brand_meta[key.strip()] = val.strip()
+
+    required_fields = ("id", "name", "description")
+    if not all(f in brand_meta for f in required_fields):
+        print(f"[KB Loader] WARNING: Missing fields in {filepath.name}, skipping.")
+        return None
+
+    # ── 2. Parse policy sections (## headings) ───────────────────────────────
+    body = text[fm_match.end():]
+    raw_sections = re.split(r"^## ", body, flags=re.MULTILINE)
+
+    policies: List[dict] = []
+    for section in raw_sections:
+        section = section.strip()
+        if not section:
+            continue
+
+        lines = section.splitlines()
+        title = lines[0].strip()  # first line is the heading text
+        meta: dict = {}
+        content_lines: List[str] = []
+        in_meta = True
+
+        for line in lines[1:]:
+            stripped = line.strip()
+            if in_meta and ":" in stripped and not stripped.startswith("#"):
+                key, _, val = stripped.partition(":")
+                k = key.strip()
+                if k in ("id", "type"):
+                    meta[k] = val.strip()
+                    continue
+            in_meta = False
+            content_lines.append(line)
+
+        content = "\n".join(content_lines).strip()
+
+        if "id" not in meta or "type" not in meta or not content:
+            print(f"[KB Loader] WARNING: Skipping incomplete section '{title}' in {filepath.name}")
+            continue
+
+        policies.append({
+            "id":      meta["id"],
+            "type":    meta["type"],
+            "title":   title,
+            "content": content,
+        })
+
+    if not policies:
+        print(f"[KB Loader] WARNING: No valid policies found in {filepath.name}")
+        return None
+
+    return {
+        "id":          brand_meta["id"],
+        "name":        brand_meta["name"],
+        "description": brand_meta["description"],
+        "policies":    policies,
+    }
+
+
+def _load_brands_from_kb() -> List[dict]:
+    """Scan backend/knowledge_base/ and load all brand *.md files."""
+    if not KB_DIR.exists():
+        print(f"[KB Loader] WARNING: knowledge_base directory not found at {KB_DIR}")
+        return []
+    brands = []
+    for md_file in sorted(KB_DIR.glob("*.md")):
+        if md_file.name.lower() == "readme.md":
+            continue
+        brand = _parse_brand_md(md_file)
+        if brand:
+            brands.append(brand)
+            print(f"[KB Loader] Loaded brand '{brand['name']}' ({len(brand['policies'])} policies) from {md_file.name}")
+    print(f"[KB Loader] Total brands loaded: {len(brands)}")
+    return brands
+
+
+# Load brands dynamically from Markdown files at import time
+BRANDS: List[dict] = _load_brands_from_kb()
+
 
 KEYWORD_MAP = {
     "return":       ["return", "exchange", "send back", "policy"],
@@ -93,6 +133,7 @@ def get_brand(brand_id: str) -> Optional[dict]:
 
 
 def search_policies(brand_id: str, query: str) -> List[dict]:
+    """Keyword-based fallback policy search (used only if Qdrant is unavailable)."""
     brand = get_brand(brand_id)
     if not brand:
         return []
@@ -102,7 +143,6 @@ def search_policies(brand_id: str, query: str) -> List[dict]:
         if any(kw in q for kw in KEYWORD_MAP.get(p["type"], []))
     ]
     if not matches:
-        # fallback: return return + refund policies
         matches = [p for p in brand["policies"] if p["type"] in ("return", "refund")]
     return matches
 
